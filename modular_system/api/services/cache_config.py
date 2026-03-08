@@ -1,0 +1,1 @@
+# GPTCache configuration
