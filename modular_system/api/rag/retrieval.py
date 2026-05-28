@@ -1,5 +1,5 @@
 from typing import Dict, Any
-from synapse_api.orchestrator.agent_flow import run_hybrid_flow
+from orchestrator.agent_flow import run_hybrid_flow
 
 def retrieve_documents(query: str, role: str) -> Dict[str, Any]:
     """

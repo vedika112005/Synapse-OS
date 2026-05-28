@@ -1,0 +1,45 @@
+# Node.js
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+venv_311/
+.gemini/
+.agents/
+_agents/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Databases & Data
+data/
+*.db
+*.sqlite
+*.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Misc
+.cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Ignore specific large files in data if needed
+# data/chroma/
+# data/uploads/

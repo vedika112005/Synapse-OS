@@ -15,7 +15,7 @@ def _get_smtp_config():
     # Ensure .env is loaded (especially for reloader scenarios)
     from dotenv import load_dotenv
     from pathlib import Path
-    env_path = Path(__file__).resolve().parents[4] / ".env"
+    env_path = Path(__file__).resolve().parents[3] / ".env"
     load_dotenv(dotenv_path=env_path)
     
     return {
@@ -201,3 +201,39 @@ def _log_email_to_console(to_email: str, subject: str, body: str, approve_url: s
         print(f"\n✅ APPROVE LINK: {approve_url}")
         print(f"❌ REJECT LINK: {reject_url}")
     print(f"{'='*60}\n")
+
+
+def send_email_with_attachment(to_email: str, subject: str, body: str, attachment_path: str):
+    """Sends an email with a PDF attachment for autonomous governance reports."""
+    config = _get_smtp_config()
+    
+    if not (config["host"] and config["user"]):
+        print(f"\n{'='*60}")
+        print(f"📧 [AUTO-GOV REPORT] TO: {to_email}")
+        print(f"📄 ATTACHMENT: {attachment_path}")
+        print(f"📋 SUBJECT: {subject}")
+        print(f"📝 BODY:\n{body}")
+        print(f"{'='*60}\n")
+        return
+
+    try:
+        from email.mime.application import MIMEApplication
+        msg = MIMEMultipart()
+        msg["Subject"] = subject
+        msg["From"] = config["from"]
+        msg["To"] = to_email
+        msg.attach(MIMEText(body, "plain"))
+
+        if os.path.exists(attachment_path):
+            with open(attachment_path, "rb") as f:
+                part = MIMEApplication(f.read(), Name=os.path.basename(attachment_path))
+            part['Content-Disposition'] = f'attachment; filename="{os.path.basename(attachment_path)}"'
+            msg.attach(part)
+
+        with smtplib.SMTP(config["host"], config["port"]) as server:
+            server.starttls()
+            server.login(config["user"], config["pass"])
+            server.sendmail(config["from"], to_email, msg.as_string())
+        print(f"✅ Report email sent to {to_email}")
+    except Exception as e:
+        print(f"❌ Failed to send report email: {e}")

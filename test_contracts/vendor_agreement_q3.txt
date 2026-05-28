@@ -1,0 +1,11 @@
+TITLE: VENDOR SERVICES AGREEMENT - Q3 2026
+This Services Agreement ("Agreement") is made as of October 1, 2026, by and between SynapseOS Corp ("Client") and Global Tech Solutions Inc ("Vendor").
+
+1. SCOPE OF SERVICES: Vendor shall provide cloud computing maintenance services.
+2. FEES: Client shall pay $500 per month for said services.
+3. TERM: This agreement shall remain in effect for 12 months.
+4. TERMINATION: Either party may terminate with 30 days notice.
+
+IN WITNESS WHEREOF, the parties have executed this Agreement as of the date first above written.
+synapse_authorized_signature: Vedhika M.
+vendor_authorized_signature: G. Tech.

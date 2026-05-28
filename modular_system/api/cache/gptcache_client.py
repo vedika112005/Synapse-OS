@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 # Path where cache files will be stored (project root / data / cache)
-CACHE_DATA_PATH = str(Path(__file__).resolve().parents[5] / "data" / "cache")
+CACHE_DATA_PATH = str(Path(__file__).resolve().parents[3] / "data" / "cache")
 
 # BAAI/bge-small-en embedding dimension
 EMBEDDING_DIM = 384

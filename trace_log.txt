@@ -1,0 +1,18 @@
+
+[2026-05-27 12:15:18.492904] Processing: vendor_agreement_q3.txt
+Inferred: contract, Binding: True, Force: True
+
+[2026-05-27 12:16:00.947986] Processing: vendor_agreement_q3.txt
+Inferred: contract, Binding: True, Force: False
+
+[2026-05-27 12:18:20.152207] Processing: vendor_agreement_q3.txt
+Inferred: contract, Binding: True, Force: True
+
+[2026-05-27 12:30:42.492120] Processing: ML SwiftSafe's NON-DISCLOSURE AGREEMENT.docx
+Inferred: contract, Binding: True, Force: False
+
+[2026-05-27 12:36:01.342702] Processing: executive_policy_update_2026_conflict.pdf
+Inferred: hr_policy, Binding: True, Force: False
+
+[2026-05-27 12:46:36.836528] Processing: open_source_contribution_directive.pdf
+Inferred: guideline, Binding: False, Force: False

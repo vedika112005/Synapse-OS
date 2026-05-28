@@ -67,8 +67,8 @@ def sync_graph_from_sources():
     Sync all document data from ChromaDB + SQLite into the graph database.
     This builds the full knowledge graph with all relationships.
     """
-    from synapse_api.db.chroma_client import get_collection
-    from synapse_api.db.database import get_connection
+    from db.chroma_client import get_collection
+    from db.database import get_connection
 
     print("[SYNC] Starting graph sync from ChromaDB + SQLite...")
 

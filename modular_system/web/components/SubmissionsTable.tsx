@@ -167,12 +167,28 @@ export function SubmissionsTable() {
                                         <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                                             Veto Status
                                         </div>
-                                        <div className={`text-[12px] font-bold ${sub.status === 'approved' ? 'text-emerald-600' :
+                                        <div className={`text-[12px] font-bold mb-1 ${sub.status === 'approved' ? 'text-emerald-600' :
                                             sub.status === 'rejected' ? 'text-rose-600' : 'text-amber-500'
                                             }`}>
                                             {sub.status === 'approved' ? 'Authorized Knowledge' :
                                                 sub.status === 'rejected' ? 'Vetoed / Blocked' : 'Analysis In Progress'}
                                         </div>
+                                        {((sub.conflict_type === 'autonomous_governance') || sub.conflict_details?.includes("report_path")) && (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => {
+                                                    const details = typeof sub.conflict_details === 'string' ? JSON.parse(sub.conflict_details) : sub.conflict_details;
+                                                    if (details?.report_path) {
+                                                        const reportName = details.report_path.split(/[\\/]/).pop();
+                                                        window.open(`http://localhost:8000/reports/${reportName}`, '_blank');
+                                                    }
+                                                }}
+                                                className="h-7 px-3 rounded-lg bg-indigo-50 border-indigo-100 text-indigo-700 hover:bg-indigo-600 hover:text-white transition-all text-[10px] font-bold"
+                                            >
+                                                📄 View Report
+                                            </Button>
+                                        )}
                                     </div>
                                 )}
                             </motion.div>

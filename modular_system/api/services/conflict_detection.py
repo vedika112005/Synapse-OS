@@ -9,8 +9,8 @@ import json
 from typing import Dict, Any, List, Optional, Tuple
 from rapidfuzz import fuzz
 
-from synapse_api.db.chroma_client import get_collection, get_bge_ef
-from synapse_api.services.llm_conflict_checker import analyze_conflicts_with_llm
+from db.chroma_client import get_collection, get_bge_ef
+from services.llm_conflict_checker import analyze_conflicts_with_llm
 
 
 def check_document_conflicts(

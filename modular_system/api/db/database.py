@@ -10,7 +10,7 @@ import datetime
 from pathlib import Path
 
 # Project root → data/sqlite/synapse.db
-_PROJECT_ROOT = Path(__file__).resolve().parents[5]
+_PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DB_PATH = str(_PROJECT_ROOT / "data" / "sqlite" / "synapse.db")
 
 os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)

@@ -30,37 +30,43 @@ from pydantic import BaseModel
 from dotenv import load_dotenv
 
 # Load .env from project root
-env_path = Path(__file__).resolve().parents[4] / ".env"
+env_path = Path(__file__).resolve().parents[2] / ".env"
 load_dotenv(dotenv_path=env_path)
 
 # Internal imports
-from synapse_api.db.database import (
+from db.database import (
     init_database, get_user_by_email, create_user,
     save_pending_document, get_pending_document, update_pending_status,
     get_all_pending_documents, log_audit, get_audit_logs,
 )
-from synapse_api.auth.jwt_handler import (
+from auth.jwt_handler import (
     hash_password, verify_password, create_access_token,
     create_conflict_review_token, decode_token, get_current_user_from_token,
 )
-from synapse_api.rag.drive_ingest import DriveIngestor
-from synapse_api.rag.retrieval import retrieve_documents
-from synapse_api.db.chroma_client import upsert_document_chunks, get_collection
-from synapse_api.cache.gptcache_client import init_gptcache
-from synapse_api.services.conflict_detection import check_document_conflicts
-from synapse_api.services.email_service import (
+from rag.drive_ingest import DriveIngestor
+from rag.retrieval import retrieve_documents
+from db.chroma_client import upsert_document_chunks, get_collection
+from cache.gptcache_client import init_gptcache
+from services.conflict_detection import check_document_conflicts
+from services.email_service import (
     send_conflict_notification, send_upload_result_notification,
     ADMIN_NOTIFICATION_EMAIL,
 )
 
 # ── Upload staging and storage ──
-_PROJECT_ROOT = Path(__file__).resolve().parents[4]
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 UPLOAD_STAGING_DIR = str(_PROJECT_ROOT / "data" / "uploads_pending")
 STORAGE_DIR = str(_PROJECT_ROOT / "data" / "enterprise_storage")
+REPORT_DIR = str(_PROJECT_ROOT / "data" / "governance_reports")
 os.makedirs(UPLOAD_STAGING_DIR, exist_ok=True)
 os.makedirs(STORAGE_DIR, exist_ok=True)
+os.makedirs(REPORT_DIR, exist_ok=True)
 
 app = FastAPI(title="SynapseOS API", version="2.0.0")
+
+# Mount Static Routes
+from fastapi.staticfiles import StaticFiles
+app.mount("/reports", StaticFiles(directory=REPORT_DIR), name="reports")
 
 # CORS — Allow all origins for local network/mobile testing
 app.add_middleware(
@@ -79,7 +85,7 @@ async def startup_event():
     init_gptcache()
 
     # Initialize Graph Database (Neo4j or NetworkX fallback)
-    from synapse_api.db.graph_db import init_graph_db, sync_graph_from_sources
+    from db.graph_db import init_graph_db, sync_graph_from_sources
     init_graph_db()
     try:
         sync_graph_from_sources()
@@ -271,7 +277,7 @@ async def upload_document(
         f.write(content)
 
     # Extract text using the DriveIngestor's text extraction logic
-    from synapse_api.rag.drive_ingest import DriveIngestor, infer_document_type, extract_effective_date
+    from rag.drive_ingest import DriveIngestor, infer_document_type, extract_effective_date
     from langchain_text_splitters import RecursiveCharacterTextSplitter
 
     # Determine mime type from extension
@@ -289,6 +295,8 @@ async def upload_document(
     # Extract text from the saved file
     import io
     text = ""
+    is_image = ext in (".png", ".jpg", ".jpeg")
+    
     with open(file_path, "rb") as fh:
         file_bytes = io.BytesIO(fh.read())
         if mime_type == "text/plain":
@@ -302,10 +310,39 @@ async def upload_document(
             import docx
             doc = docx.Document(file_bytes)
             text = "\n".join([p.text for p in doc.paragraphs if p.text])
+        elif is_image:
+            from services.contract_service import extract_text_from_image
+            print(f"[AUTO-GOV] Image detected in modular_system: {file.filename}. Triggering Vision OCR.")
+            text = extract_text_from_image(file_bytes.getvalue(), file.filename)
 
     if not text.strip():
         os.remove(file_path)
         raise HTTPException(status_code=400, detail="Could not extract any text from the document.")
+
+    # ── AUTONOMOUS CONTRACT FLOW ──
+    from rag.drive_ingest import infer_document_type
+    doc_type = infer_document_type(file.filename, text)
+    
+    print(f"[TRACE] Modular System Processing file: {file.filename}, Type: {doc_type}")
+    
+    if "contract" in file.filename.lower() or "agreement" in file.filename.lower() or doc_type == "contract":
+        print(f"[AUTO-GOV] Autonomous pipeline triggered (Modular System) for: {file.filename}")
+        try:
+            from services.contract_service import autonomous_contract_review
+            gov_result = autonomous_contract_review(file.filename, text, uploader_email)
+            if os.path.exists(file_path):
+                os.remove(file_path)
+            return {
+                "status": "autonomous_review_complete",
+                "upload_id": gov_result["report_id"],
+                "message": f"Autonomous governance complete. Decision: {gov_result['status'].upper()}",
+                "decision": gov_result["status"],
+                "report_id": gov_result["report_id"],
+                "report_pdf": gov_result["report_pdf"]
+            }
+        except Exception as e:
+            print(f"[ERR] Autonomous review failed: {e}")
+            # Fall back to standard conflict detection
 
     # Split into chunks (Optimized for SynapseOS Gold Standard)
     splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
@@ -429,7 +466,7 @@ async def upload_document(
 
             # 2. Cloud Persistence (Google Drive Sync)
             if drive_upload_folder:
-                from synapse_api.rag.drive_ingest import DriveUploader
+                from rag.drive_ingest import DriveUploader
                 sa_full_path = os.path.join(str(_PROJECT_ROOT), drive_sa_path)
                 
                 if os.path.exists(sa_full_path):
@@ -576,7 +613,7 @@ async def resolve_conflict_api(body: ConflictResolveRequest, request: Request):
 
 def _approve_document(upload_id: str, pending: dict, admin_email: str):
     """Approve: ingest the pending document and mark old as superseded."""
-    from synapse_api.rag.drive_ingest import infer_document_type, extract_effective_date
+    from rag.drive_ingest import infer_document_type, extract_effective_date
     from langchain_text_splitters import RecursiveCharacterTextSplitter
     import io
 
@@ -740,7 +777,7 @@ async def list_pending_documents(request: Request):
 @app.get("/audit-logs")
 async def get_audit_logs(limit: int = 50):
     """Retrieve system audit logs."""
-    from synapse_api.db.database import get_audit_logs as fetch_audit_logs
+    from db.database import get_audit_logs as fetch_audit_logs
     logs = fetch_audit_logs(limit=limit)
     return {"audit_logs": logs}
 
@@ -769,7 +806,7 @@ async def list_users(request: Request):
     # We'll return a simple list of emails and roles from the DB
     # Note: In database.py, we only have get_user_by_email currently.
     # I'll add a fetch_all_users to database.py shortly.
-    from synapse_api.db.database import fetch_all_users
+    from db.database import fetch_all_users
     return {"users": fetch_all_users()}
 
 
@@ -797,7 +834,7 @@ async def get_analytics(request: Request):
     Brain Health Monitor — Comprehensive Analytics for SynapseOS.
     Returns: Trust Score, conflict stats, department insights, activity timeline, upload trends.
     """
-    from synapse_api.db.database import get_connection, get_all_pending_documents, get_audit_logs as fetch_audit_logs
+    from db.database import get_connection, get_all_pending_documents, get_audit_logs as fetch_audit_logs
 
     # 1. Knowledge Base Stats
     try:
@@ -943,7 +980,7 @@ async def get_knowledge_graph(request: Request):
     Knowledge Graph powered by Neo4j / NetworkX.
     Returns nodes (documents) and edges (relationships) from the graph database.
     """
-    from synapse_api.db.graph_db import query_full_graph, is_using_neo4j
+    from db.graph_db import query_full_graph, is_using_neo4j
     result = query_full_graph()
     result["backend"] = "neo4j" if is_using_neo4j() else "networkx"
     return result
@@ -952,14 +989,14 @@ async def get_knowledge_graph(request: Request):
 @app.get("/knowledge-graph/centrality")
 async def get_centrality(request: Request):
     """Graph centrality analysis — find the most important documents."""
-    from synapse_api.db.graph_db import query_central_documents
+    from db.graph_db import query_central_documents
     return {"central_documents": query_central_documents(limit=10)}
 
 
 @app.get("/knowledge-graph/communities")
 async def get_communities(request: Request):
     """Graph community detection — find document clusters."""
-    from synapse_api.db.graph_db import query_graph_communities
+    from db.graph_db import query_graph_communities
     return {"communities": query_graph_communities()}
 
 
@@ -973,7 +1010,7 @@ async def get_neighbors(file_name: str, depth: int = 2, request: Request = None)
 @app.get("/knowledge-graph/path")
 async def get_path(doc_a: str, doc_b: str, request: Request = None):
     """Find the shortest path between two documents."""
-    from synapse_api.db.graph_db import query_conflict_paths
+    from db.graph_db import query_conflict_paths
     return query_conflict_paths(doc_a, doc_b)
 
 

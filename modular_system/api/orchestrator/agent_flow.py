@@ -5,11 +5,11 @@ from autogen import GroupChat, GroupChatManager, UserProxyAgent
 from rapidfuzz import process, fuzz
 
 # Internal Imports
-from synapse_api.db.chroma_client import query_collection
-from synapse_api.cache.gptcache_client import get_cached_answer, set_cached_answer
-from synapse_api.agents.auditor import get_auditor_agent
-from synapse_api.agents.secretary import get_secretary_agent
-from synapse_api.agents.partner import get_partner_agent
+from db.chroma_client import query_collection
+from cache.gptcache_client import get_cached_answer, set_cached_answer
+from agents.auditor import get_auditor_agent
+from agents.secretary import get_secretary_agent
+from agents.partner import get_partner_agent
 
 # Known SynapseOS Keywords for Typo Correction
 KNOWN_KEYWORDS = ["Borg", "SynapseOS", "Policy", "Guideline", "Borgcfg"]

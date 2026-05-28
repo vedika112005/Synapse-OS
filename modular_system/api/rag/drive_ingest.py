@@ -13,7 +13,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 import pypdf
 import docx
 
-from synapse_api.db.chroma_client import upsert_document_chunks
+from db.chroma_client import upsert_document_chunks
 
 
 DATE_PATTERNS = [
