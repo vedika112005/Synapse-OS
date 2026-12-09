@@ -27,6 +27,12 @@ data/
 *.sqlite
 *.log
 
+# Local secrets, debug logs & scratch
+env_debug.txt
+service_account.json
+access_debug.txt
+scratch/
+
 # IDE & OS
 .vscode/
 .idea/

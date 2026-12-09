@@ -350,9 +350,28 @@ export function UploadModal({
                                                 <div className="p-4 bg-white rounded-xl border border-amber-100 shadow-sm relative overflow-hidden">
                                                     <div className="absolute top-0 left-0 w-1 h-full bg-amber-400" />
                                                     <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Automated Categorization Feedback</p>
-                                                    <p className="text-sm font-medium text-slate-700 italic">
-                                                        "{result?.reason || "This document appears to be outside the scope of acceptable corporate knowledge (policies and contracts)."}"
-                                                    </p>
+                                                    {(() => {
+                                                        const reasonStr = result?.reason || "This document appears to be outside the scope of acceptable corporate knowledge.";
+                                                        if (!reasonStr.includes(" - ") && !reasonStr.match(/(Conflict Type:|Conflicting with|LLM Reasoning)/)) {
+                                                            return <p className="text-sm font-medium text-slate-700 italic">"{reasonStr}"</p>;
+                                                        }
+                                                        const points = reasonStr.split(/(?=Conflict Type:)|(?=Conflicting with \d+)| - |(?=LLM Reasoning Trace:)/g).filter(Boolean);
+                                                        return (
+                                                            <ul className="text-xs text-slate-700 space-y-1.5 list-none">
+                                                                {points.map((pt, i) => {
+                                                                    const cleanText = pt.trim().replace(/^-\s*/, '');
+                                                                    if (!cleanText) return null;
+                                                                    const isHeader = cleanText.includes("CONFLICT DETECTED:") || cleanText.includes("LLM Reasoning Trace:") || cleanText.includes("Conflict Type:");
+                                                                    return (
+                                                                        <li key={i} className={`leading-relaxed relative pl-4 ${isHeader ? 'font-bold' : ''}`}>
+                                                                            <span className="absolute left-0 top-1.5 w-1.5 h-1.5 rounded-full bg-amber-400 opacity-60"></span>
+                                                                            {cleanText}
+                                                                        </li>
+                                                                    );
+                                                                })}
+                                                            </ul>
+                                                        )
+                                                    })()}
                                                 </div>
                                                 {result?.report_url && (
                                                     <a href={result?.report_url} target="_blank" className="mt-4 inline-block text-xs font-bold text-amber-600 hover:text-amber-800">📄 READ STRUCTURAL OUTLIER REPORT →</a>
@@ -374,10 +393,32 @@ export function UploadModal({
                                                     </div>
 
                                                     {result?.reason && (
-                                                        <div className="mt-4 p-3 bg-white/5 rounded-lg border border-white/10">
-                                                            <p className="text-xs italic text-slate-200">
-                                                                "{result?.reason}"
-                                                            </p>
+                                                        <div className="mt-4 p-4 bg-white/5 rounded-lg border border-white/10">
+                                                            {(() => {
+                                                                const reasonStr = result.reason;
+                                                                // If it's a short/simple reason, just print it.
+                                                                if (!reasonStr.includes(" - ") && !reasonStr.match(/(Conflict Type:|Conflicting with|LLM Reasoning)/)) {
+                                                                    return <p className="text-xs italic text-slate-200">"{reasonStr}"</p>;
+                                                                }
+                                                                // Split the giant text blob automatically by structural keywords
+                                                                const points = reasonStr.split(/(?=Conflict Type:)|(?=Conflicting with \d+)| - |(?=LLM Reasoning Trace:)/g).filter(Boolean);
+                                                                return (
+                                                                    <ul className="text-[11px] text-slate-300 space-y-2 list-none">
+                                                                        {points.map((pt, i) => {
+                                                                            const cleanText = pt.trim().replace(/^-\s*/, '');
+                                                                            if (!cleanText) return null;
+                                                                            // Highlight keys for better UX reading
+                                                                            const isHeader = cleanText.includes("CONFLICT DETECTED:") || cleanText.includes("LLM Reasoning Trace:") || cleanText.includes("Conflict Type:");
+                                                                            return (
+                                                                                <li key={i} className={`leading-relaxed relative pl-4 ${isHeader ? 'text-slate-100 font-semibold mb-1' : ''}`}>
+                                                                                    <span className="absolute left-0 top-1.5 w-1.5 h-1.5 rounded-full bg-emerald-500 opacity-60"></span>
+                                                                                    {cleanText}
+                                                                                </li>
+                                                                            );
+                                                                        })}
+                                                                    </ul>
+                                                                )
+                                                            })()}
                                                         </div>
                                                     )}
 

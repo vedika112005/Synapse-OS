@@ -74,8 +74,10 @@ from synapse_api.services.governance_orchestrator import autonomous_governance_o
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
 UPLOAD_STAGING_DIR = str(_PROJECT_ROOT / "data" / "uploads_pending")
 STORAGE_DIR = str(_PROJECT_ROOT / "data" / "enterprise_storage")
+REPORT_DIR = str(_PROJECT_ROOT / "data" / "reports")
 os.makedirs(UPLOAD_STAGING_DIR, exist_ok=True)
 os.makedirs(STORAGE_DIR, exist_ok=True)
+os.makedirs(REPORT_DIR, exist_ok=True)
 
 # ── Status Registry for Live Tracking ──
 UPLOAD_STATUS = {} # Map upload_id -> { "stage": str, "details": str, "trace": list }
